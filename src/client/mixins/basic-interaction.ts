@@ -11,17 +11,13 @@ export class BasicInteractionAware {
     } else if (domQuerySelector.startsWith('index=')) {
       const index = domQuerySelector.slice(6);
       await this.client.waitForSelector('iframe');
-      const frames = await this.client.evaluate(() => Array.from(document.querySelectorAll('iframe'), (el) => { // eslint-disable-line no-undef
-        if (el.id) {
-          return `#${el.id}`;
-        } else if (el.className) {
-          return `.${el.className}`;
-        } else {
-          return '';
-        }
-      }));
-      const elementHandle = await this.client.$(`iframe${frames[index]}`);
-      this.client['___currentFrame'] = await elementHandle.contentFrame();
+      // Pick the handle by position rather than rebuilding a selector from id/className,
+      // which is not unique for id-less, shared-class or multi-class iframes.
+      const iframes = await this.client.$$('iframe');
+      if (!/^\d+$/.test(index) || Number(index) >= iframes.length) {
+        throw Error(`No iframe at index ${index}; the page has ${iframes.length} iframe(s)`);
+      }
+      this.client['___currentFrame'] = await iframes[Number(index)].contentFrame();
     } else {
       await this.client.waitForSelector(domQuerySelector);
       const elementHandle = await this.client.$(domQuerySelector);

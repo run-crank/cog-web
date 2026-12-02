@@ -778,6 +778,50 @@ describe('ClientWrapper', () => {
       });
     });
 
+    describe('index=', () => {
+      const frames = ['frame0', 'frame1', 'frame2'];
+      beforeEach(() => {
+        // Iframe handles carry no id or class, so only their position tells them apart.
+        const iframeHandles = frames.map((frame) => {
+          const handle: any = sinon.stub();
+          handle.contentFrame = sinon.stub().resolves(frame);
+          return handle;
+        });
+        pageStub.waitForSelector.resolves();
+        pageStub.$$ = sinon.stub();
+        pageStub.$$.withArgs('iframe').resolves(iframeHandles);
+      });
+
+      it('should wait for an iframe to be present', async () => {
+        await clientWrapperUnderTest.focusFrame('index=0');
+        expect(pageStub.waitForSelector).to.have.been.calledWith('iframe');
+      });
+
+      it('should focus the first iframe for index=0', async () => {
+        await clientWrapperUnderTest.focusFrame('index=0');
+        expect(pageStub['___currentFrame']).to.equal('frame0');
+      });
+
+      it('should focus the iframe at the given position for index=N', async () => {
+        await clientWrapperUnderTest.focusFrame('index=2');
+        expect(pageStub['___currentFrame']).to.equal('frame2');
+        await clientWrapperUnderTest.focusFrame('index=1');
+        expect(pageStub['___currentFrame']).to.equal('frame1');
+      });
+
+      it('should throw a descriptive error when the index is out of range', async () => {
+        pageStub['___currentFrame'] = 'previousFrame';
+        await expect(clientWrapperUnderTest.focusFrame('index=3'))
+          .to.be.rejectedWith('No iframe at index 3; the page has 3 iframe(s)');
+        expect(pageStub['___currentFrame']).to.equal('previousFrame');
+      });
+
+      it('should throw a descriptive error when the index is not a number', async () => {
+        await expect(clientWrapperUnderTest.focusFrame('index=first'))
+          .to.be.rejectedWith('No iframe at index first; the page has 3 iframe(s)');
+      });
+    });
+
     describe('LinkedIn', () => {
 
     });
